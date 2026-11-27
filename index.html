@@ -489,6 +489,12 @@ details.q summary{font-weight:600}
 .ln-t{white-space:pre-line;color:#242424}
 .ln-empty{color:#8a8a8a}
 #nightDlg .nd-lnote{display:block;margin-top:6px;padding:8px 10px;border-radius:8px;background:#f4f4f4;color:#1c1c1c;font-size:14px;white-space:pre-line}
+.ln-edit{display:grid;grid-template-columns:64px 1fr;gap:12px;padding:10px 0;border-top:1px solid #ececec;font-size:14px}
+.ln-edit:first-child{border-top:0}
+.ln-edit .d{font-weight:600;color:#1c1c1c;padding-top:6px}
+.ln-edit textarea{width:100%;box-sizing:border-box;font:14px/1.45 'Open Sans',Arial,sans-serif;padding:8px 10px;border:1px solid #cfcfcf;border-radius:10px;resize:vertical;color:#1c1c1c;background:#fff}
+.ln-edit textarea:focus{outline:2px solid #db0000;outline-offset:1px;border-color:#db0000}
+.ln-actions{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -747,6 +753,11 @@ function renderHome(){
      else{const rows=les.map(({n})=>{const t=NOTES[noteKey(n.d,name)];const past=n.d<today;
        return `<div class="ln-row"><span class="d num">${md(n.d)}</span><span class="ln-t">${t?esc(t):`<span class="ln-empty">${past?'No notes for this lesson.':'Notes appear here after this lesson.'}</span>`}</span></div>`}).join('');
        const count=les.filter(({n})=>NOTES[noteKey(n.d,name)]).length;
+       if(CAN_EDIT){
+         const ed=les.map(({n})=>{const k=noteKey(n.d,name);return `<label class="ln-edit"><span class="d num">${md(n.d)}</span><textarea data-k="${k}" rows="3" placeholder="Notes for ${esc(name)}’s ${md(n.d)} lesson">${esc(NOTES[k]||'')}</textarea></label>`}).join('');
+         nc.innerHTML=`<div class="ph"><h2>Lesson notes</h2><span class="pill neu">You can edit</span></div><p class="strip-note">Type notes under each lesson, then save. Every student will see them.</p><div class="ln">${ed}</div><div class="ln-actions"><button class="btn sm primary" id="lnSave">Save notes</button><span class="strip-note" id="lnMsg"></span></div>`;
+         $('lnSave').onclick=saveNotes;
+       } else
        nc.innerHTML=`<div class="ph"><h2>Lesson notes${count?`<span class="chip">${count}</span>`:''}</h2></div><div class="ln">${rows}</div>`;}}}
   // starry
   const nextL=ENS.findIndex(d=>d>=today),done=nextL<0?6:nextL;
@@ -830,6 +841,35 @@ function renderInstall(){
   $('instX').onclick=()=>{try{localStorage.setItem('cp26-install','hide')}catch(e){}el.hidden=true};
 }
 
+// ---- Lesson notes editing (artifact owner only) ----
+let CAN_EDIT=false,ART=null;
+(async()=>{try{
+  if(!window.claude||!claude.use)return;
+  const [u,a]=await Promise.all([claude.use('user'),claude.use('artifact')]);
+  if(u&&a&&await u.isOwner()){CAN_EDIT=true;ART=a;renderHome()}
+}catch(e){}})();
+const RESET_CSS=':root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}';
+const SRC_OPEN='<scr'+'ipt type="application/json" id="cp-'+'src">',SRC_CLOSE='<\/scr'+'ipt>';
+async function saveNotes(){
+  const btn=$('lnSave'),msg=$('lnMsg'),src=document.getElementById('cp-src');
+  if(!ART||!src){msg.textContent='Saving isn’t available in this view.';return}
+  const next={...NOTES};
+  document.querySelectorAll('#notesCard textarea[data-k]').forEach(t=>{const v=t.value.trim();if(v)next[t.dataset.k]=v;else delete next[t.dataset.k]});
+  let base;try{base=JSON.parse(src.textContent)}catch(e){msg.textContent='Couldn’t read the page to save it.';return}
+  const re=/const NOTES=\{.*?\};\n/s;
+  if(!re.test(base)){msg.textContent='Couldn’t find the notes in the page.';return}
+  base=base.replace(re,()=>'const NOTES='+JSON.stringify(next).replace(/</g,'\\u003c')+';\n');
+  const block=SRC_OPEN+JSON.stringify(base).replace(/</g,'\\u003c')+SRC_CLOSE.replace('\\','')+'\n';
+  const html='<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>'+RESET_CSS+'<\/style><\/head><body>\n'+base+block+'\n<\/body><\/html>';
+  btn.disabled=true;msg.textContent='Saving…';
+  try{await ART.publish(html);msg.textContent='Saved. Reloading…'}
+  catch(e){btn.disabled=false;const c=e&&e.code;
+    if(c==='conflict')msg.textContent='The page changed since you opened it. It’s reloading; type your notes again.';
+    else if(['not_writer','not_granted','not_declared','capability_disabled','capability_removed','consent_required'].includes(c))msg.textContent='This view can’t save notes.';
+    else if(c==='rate_limited')msg.textContent='Saving too often. Wait a minute and try again.';
+    else msg.textContent='Couldn’t save. Try again in a moment.'}
+}
+
 // ---- This-week reminder banner ----
 function renderRemind(){
   const el=$('remind'),me=sel.value;
@@ -862,8 +902,7 @@ function openNight(key){
     const rows=n.slots.map(s=>{const who=s.all?(n.k==='E'?'Percussion Ensemble (everyone)':n.k==='F'?'Everyone performing':'Everyone'):s.who;const what=s.all?s.what:s.what==='Lesson'?'Lesson':s.what;
       const mine=me&&(s.who===me||(s.all&&ENSEMBLE.includes(me)));
       const sub=s.all?what:(n.k==='E'?'Lesson':'');
-      const note=s.what==='Lesson'&&s.who?NOTES[noteKey(n.d,s.who)]:'';
-      return `<div class="nd-row${mine?' me':''}"><b>${esc(s.t==='Saturday'?'All day':s.t)}</b><span><span class="nd-who">${esc(who)}</span>${sub?`<br><small style="color:#5f5f5f">${esc(sub)}</small>`:''}${note?`<span class="nd-lnote">${esc(note)}</span>`:''}</span></div>`}).join('');
+      return `<div class="nd-row${mine?' me':''}"><b>${esc(s.t==='Saturday'?'All day':s.t)}</b><span><span class="nd-who">${esc(who)}</span>${sub?`<br><small style="color:#5f5f5f">${esc(sub)}</small>`:''}</span></div>`}).join('');
     h=rows;
     const ei=ENS.findIndex(d=>d.getTime()===n.d.getTime());
     if(ei>=0)h+=`<p class="nd-note"><b>Starry Night goal: ${esc(LEVELS[ei][0].replace('To ','to '))}</b><br>${esc(LEVELS[ei][1])}</p>`;
