@@ -482,6 +482,13 @@ details.q summary{font-weight:600}
 .install ol{margin:6px 0 0;padding-left:22px;font-size:15px;line-height:1.55}
 .install .ia{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .install .share{display:inline-block;vertical-align:-3px;width:18px;height:18px}
+.ln{display:flex;flex-direction:column}
+.ln-row{display:grid;grid-template-columns:64px 1fr;gap:12px;padding:10px 0;border-top:1px solid #ececec;font-size:14px;line-height:1.45}
+.ln-row:first-child{border-top:0}
+.ln-row .d{font-weight:600;color:#1c1c1c}
+.ln-t{white-space:pre-line;color:#242424}
+.ln-empty{color:#8a8a8a}
+#nightDlg .nd-lnote{display:block;margin-top:6px;padding:8px 10px;border-radius:8px;background:#f4f4f4;color:#1c1c1c;font-size:14px;white-space:pre-line}
 </style>
 </head>
 <body>
@@ -563,6 +570,7 @@ details.q summary{font-weight:600}
           </div>
           <div class="panel" id="alertCard" hidden></div>
           <div class="panel solo" id="soloCard"></div>
+          <div class="panel" id="notesCard"></div>
         </aside>
       </div>
       <div class="botrow">
@@ -667,6 +675,9 @@ console.assert(nights.filter(n=>n.k==='L').length===5&&nights.filter(n=>n.k==='E
 console.assert(SOLO.length===SOLO_T.length,'every lesson has a slot');
 const mineIn=(n,name)=>!name?n.slots.filter(s=>s.all).slice(0,1).concat(n.k==='L'?[{what:'Six 30-minute lessons',t:'5:20–8:45'}]:[]):n.slots.filter(s=>s.who===name||(s.all&&ENSEMBLE.includes(name)));
 
+// Lesson notes, shown to everyone. Key: "YYYY-MM-DD|First name". Plain text only.
+const NOTES={};
+const noteKey=(d,who)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}|${who}`;
 const PIECES={
  'Jaspar':[['Stroll','Kyle H. Peters','Marimba, 4 mallets','WSMA 5311 · suggested Class B','permission',1,'https://drive.google.com/drive/folders/1modHsexSyG5EYtHYTCLHsUofkVoBVN0y?usp=drive_link']],
  'Kayla':[['Santa Fe','Larry Lawless','Marimba, 4 mallets','WSMA 5311 · suggested Class A','permission',1,'https://drive.google.com/file/d/1f-UveX74uwmwNgAhKAJMofHosA5m-HHX/view?usp=drive_link','','https://drive.google.com/file/d/1mCgTuqqanoiUVMGSG4RQHNvk_MvypQGi/view?usp=drive_link']],
@@ -728,6 +739,15 @@ function renderHome(){
   else { const blk=(p,k)=>`<div${k?' style="border-top:1px solid #ececec;padding-top:16px;margin-top:4px"':''}>${ps.length>1?`<p class="strip-note" style="margin:0 0 4px">${k?'Your duet':'Your solo'}</p>`:''}<p class="piece">${esc(p[0])}</p><p class="by">${esc(p[1])}</p></div><dl><dt>Plays on</dt><dd>${esc(p[2])}</dd><dt>Event</dt><dd>${esc(p[3])}</dd>${p[7]?`<dt>In the book</dt><dd>${esc(p[7])}</dd>`:''}${k?'':`<dt>Lesson</dt><dd class="num">${esc(lessonTime(name))}</dd>`}</dl><div class="pills">${p[5]?'<span class="pill ok">Confirmed</span>':'<span class="pill neu">Suggested</span>'}${p[4]==='list'?'<span class="pill acc">On the WSMA list</span>':'<span class="pill warn">Needs permission</span>'}</div><div style="display:flex;gap:8px;flex-wrap:wrap">${p[6]?`<a class="btn sm" href="${p[6]}" target="_blank" rel="noopener">Open the music</a>`:`<span class="pill neu">Music ordered, link coming soon</span>`}${p[8]?`<a class="btn sm" href="${p[8]}" target="_blank" rel="noopener">Listen</a>`:''}</div>`;
     sc.innerHTML=`<div class="ph"><h2>${ps.length>1?'Your solo and duet':'Your solo'}</h2></div>`+ps.map(blk).join(''); }
   const p2=$('pick2');if(p2)p2.onclick=openPicker;
+  // lesson notes card
+  {const nc=$('notesCard');
+   if(!name){nc.innerHTML=`<div class="ph"><h2>Lesson notes</h2></div><p class="strip-note">Choose your name to see the notes from your lessons.</p>`;}
+   else{const les=myList(name).filter(x=>x.s.what==='Lesson');
+     if(!les.length){nc.innerHTML=`<div class="ph"><h2>Lesson notes</h2></div><p class="strip-note">You don’t have solo lessons this season, so there are no lesson notes.</p>`;}
+     else{const rows=les.map(({n})=>{const t=NOTES[noteKey(n.d,name)];const past=n.d<today;
+       return `<div class="ln-row"><span class="d num">${md(n.d)}</span><span class="ln-t">${t?esc(t):`<span class="ln-empty">${past?'No notes for this lesson.':'Notes appear here after this lesson.'}</span>`}</span></div>`}).join('');
+       const count=les.filter(({n})=>NOTES[noteKey(n.d,name)]).length;
+       nc.innerHTML=`<div class="ph"><h2>Lesson notes${count?`<span class="chip">${count}</span>`:''}</h2></div><div class="ln">${rows}</div>`;}}}
   // starry
   const nextL=ENS.findIndex(d=>d>=today),done=nextL<0?6:nextL;
   $('snLevel').textContent=(name&&partOf(name)?`Your part: ${partOf(name)} · `:'')+(done>=6?'The whole piece is learned.':`Next goal: ${LEVELS[done][0].replace('To ','to ')} by ${md(ENS[done])}`);
@@ -842,7 +862,8 @@ function openNight(key){
     const rows=n.slots.map(s=>{const who=s.all?(n.k==='E'?'Percussion Ensemble (everyone)':n.k==='F'?'Everyone performing':'Everyone'):s.who;const what=s.all?s.what:s.what==='Lesson'?'Lesson':s.what;
       const mine=me&&(s.who===me||(s.all&&ENSEMBLE.includes(me)));
       const sub=s.all?what:(n.k==='E'?'Lesson':'');
-      return `<div class="nd-row${mine?' me':''}"><b>${esc(s.t==='Saturday'?'All day':s.t)}</b><span><span class="nd-who">${esc(who)}</span>${sub?`<br><small style="color:#5f5f5f">${esc(sub)}</small>`:''}</span></div>`}).join('');
+      const note=s.what==='Lesson'&&s.who?NOTES[noteKey(n.d,s.who)]:'';
+      return `<div class="nd-row${mine?' me':''}"><b>${esc(s.t==='Saturday'?'All day':s.t)}</b><span><span class="nd-who">${esc(who)}</span>${sub?`<br><small style="color:#5f5f5f">${esc(sub)}</small>`:''}${note?`<span class="nd-lnote">${esc(note)}</span>`:''}</span></div>`}).join('');
     h=rows;
     const ei=ENS.findIndex(d=>d.getTime()===n.d.getTime());
     if(ei>=0)h+=`<p class="nd-note"><b>Starry Night goal: ${esc(LEVELS[ei][0].replace('To ','to '))}</b><br>${esc(LEVELS[ei][1])}</p>`;
