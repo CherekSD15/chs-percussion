@@ -495,6 +495,25 @@ details.q summary{font-weight:600}
 .ln-edit textarea{width:100%;box-sizing:border-box;font:14px/1.45 'Open Sans',Arial,sans-serif;padding:8px 10px;border:1px solid #cfcfcf;border-radius:10px;resize:vertical;color:#1c1c1c;background:#fff}
 .ln-edit textarea:focus{outline:2px solid #db0000;outline-offset:1px;border-color:#db0000}
 .ln-actions{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+.lnt{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.lnt button{flex:0 0 auto;scroll-snap-align:start;height:36px;padding:0 14px;border-radius:999px;border:1.5px solid #e2e2e2;background:#fff;color:#1c1c1c;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lnt button:hover{border-color:#1c1c1c}
+.lnt button.has::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#db0000;margin-left:7px;vertical-align:2px}
+.lnt button.soon{border-style:dashed;color:#8a8a8a;font-weight:500}
+.lnt button[aria-pressed="true"]{background:#db0000;border-color:#db0000;color:#fff}
+.lnt button[aria-pressed="true"].has::after{background:#fff}
+.ln-split{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.ln-split.own{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.ln-when{font:700 18px/1.2 'Zilla Slab',Georgia,serif;margin:0 0 8px}
+.ln-when span{font:400 13px 'Open Sans',sans-serif;color:#5f5f5f;margin-left:6px}
+.ln-note{margin:0;padding:12px 14px;border-left:3px solid #db0000;background:#fdf2f2;border-radius:0 10px 10px 0;font-size:15px;line-height:1.5;white-space:pre-line;color:#1c1c1c}
+.ln-note.none{border-left-color:#cfcfcf;background:#f6f6f6;color:#6a6a6a}
+.ln-ed label{display:block;font-size:13px;font-weight:600;color:#5f5f5f;margin-bottom:6px}
+.ln-ed textarea{width:100%;box-sizing:border-box;min-height:96px;font:15px/1.45 'Open Sans',Arial,sans-serif;padding:10px 12px;border:1px solid #cfcfcf;border-radius:10px;resize:vertical;color:#1c1c1c;background:#fff}
+.ln-ed textarea:focus{outline:2px solid #db0000;outline-offset:1px;border-color:#db0000}
+.ln-who{width:auto!important;min-width:150px;height:34px!important;font-size:14px}
+.ph .ln-who{margin-left:auto}
+@media (max-width:760px){.ln-split.own{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -558,6 +577,7 @@ details.q summary{font-weight:600}
             </div>
             <div hidden id="snRows"></div>
           </div>
+          <div class="panel" id="notesCard"></div>
         </div>
         <aside class="rail" aria-label="Your next night and your season">
           <div class="nextup" aria-live="polite">
@@ -576,7 +596,6 @@ details.q summary{font-weight:600}
           </div>
           <div class="panel" id="alertCard" hidden></div>
           <div class="panel solo" id="soloCard"></div>
-          <div class="panel" id="notesCard"></div>
         </aside>
       </div>
       <div class="botrow">
@@ -746,19 +765,7 @@ function renderHome(){
     sc.innerHTML=`<div class="ph"><h2>${ps.length>1?'Your solo and duet':'Your solo'}</h2></div>`+ps.map(blk).join(''); }
   const p2=$('pick2');if(p2)p2.onclick=openPicker;
   // lesson notes card
-  {const nc=$('notesCard');
-   if(!name){nc.innerHTML=`<div class="ph"><h2>Lesson notes</h2></div><p class="strip-note">Choose your name to see the notes from your lessons.</p>`;}
-   else{const les=myList(name).filter(x=>x.s.what==='Lesson');
-     if(!les.length){nc.innerHTML=`<div class="ph"><h2>Lesson notes</h2></div><p class="strip-note">You don’t have solo lessons this season, so there are no lesson notes.</p>`;}
-     else{const rows=les.map(({n})=>{const t=NOTES[noteKey(n.d,name)];const past=n.d<today;
-       return `<div class="ln-row"><span class="d num">${md(n.d)}</span><span class="ln-t">${t?esc(t):`<span class="ln-empty">${past?'No notes for this lesson.':'Notes appear here after this lesson.'}</span>`}</span></div>`}).join('');
-       const count=les.filter(({n})=>NOTES[noteKey(n.d,name)]).length;
-       if(CAN_EDIT){
-         const ed=les.map(({n})=>{const k=noteKey(n.d,name);return `<label class="ln-edit"><span class="d num">${md(n.d)}</span><textarea data-k="${k}" rows="3" placeholder="Notes for ${esc(name)}’s ${md(n.d)} lesson">${esc(NOTES[k]||'')}</textarea></label>`}).join('');
-         nc.innerHTML=`<div class="ph"><h2>Lesson notes</h2><span class="pill neu">You can edit</span></div><p class="strip-note">Type notes under each lesson, then save. Every student will see them.</p><div class="ln">${ed}</div><div class="ln-actions"><button class="btn sm primary" id="lnSave">Save notes</button><span class="strip-note" id="lnMsg"></span></div>`;
-         $('lnSave').onclick=saveNotes;
-       } else
-       nc.innerHTML=`<div class="ph"><h2>Lesson notes${count?`<span class="chip">${count}</span>`:''}</h2></div><div class="ln">${rows}</div>`;}}}
+  renderNotes();
   // starry
   const nextL=ENS.findIndex(d=>d>=today),done=nextL<0?6:nextL;
   $('snLevel').textContent=(name&&partOf(name)?`Your part: ${partOf(name)} · `:'')+(done>=6?'The whole piece is learned.':`Next goal: ${LEVELS[done][0].replace('To ','to ')} by ${md(ENS[done])}`);
@@ -841,6 +848,39 @@ function renderInstall(){
   $('instX').onclick=()=>{try{localStorage.setItem('cp26-install','hide')}catch(e){}el.hidden=true};
 }
 
+// ---- Lesson notes: a row of lesson dates, the chosen night's note, and (owner only) an edit box ----
+const LN={who:'',date:'',drafts:{},pick:'',sel:null};
+const LSTU=[...new Set(nights.flatMap(n=>n.slots.filter(s=>s.what==='Lesson').map(s=>s.who)))].sort((a,b)=>a.localeCompare(b));
+const lessonsOf=w=>nights.filter(n=>n.slots.some(s=>s.who===w&&s.what==='Lesson')).map(n=>({n,t:n.slots.find(s=>s.who===w).t}));
+function renderNotes(){
+  const nc=$('notesCard'),name=sel.value;
+  let who=name;
+  if(CAN_EDIT){if(name!==LN.sel&&LSTU.includes(name))LN.pick=name;who=LSTU.includes(LN.pick)?LN.pick:LSTU[0]}
+  LN.sel=name;
+  if(who!==LN.who){LN.who=who;LN.date=''}
+  if(!who){nc.innerHTML=`<div class="ph"><h2>Lesson notes</h2></div><p class="strip-note">Choose your name to see the notes from your lessons.</p>`;return}
+  const les=lessonsOf(who);
+  if(!les.length){nc.innerHTML=`<div class="ph"><h2>Lesson notes</h2></div><p class="strip-note">You don’t have solo lessons this season, so there are no lesson notes.</p>`;return}
+  const key=n=>noteKey(n.d,who),has=n=>!!NOTES[key(n)];
+  if(!les.some(x=>key(x.n)===LN.date)){
+    const pick=[...les].reverse().find(x=>has(x.n))||[...les].reverse().find(x=>x.n.d<=today)||les[0];LN.date=key(pick.n)}
+  const cur=les.find(x=>key(x.n)===LN.date),k=LN.date,t=NOTES[k],past=cur.n.d<=today,count=les.filter(x=>has(x.n)).length;
+  const chips=les.map(({n})=>`<button type="button" data-k="${key(n)}" aria-pressed="${key(n)===k}" class="num${has(n)?' has':''}${!has(n)&&n.d>today?' soon':''}">${md(n.d)}</button>`).join('');
+  const read=`<div><p class="ln-when">${fmt(cur.n.d,{weekday:'short',month:'short',day:'numeric'})}<span class="num">${esc(cur.t)}</span></p><p class="ln-note${t?'':' none'}">${t?esc(t):(past?'No notes for this lesson.':'Notes appear here after this lesson.')}</p></div>`;
+  const opts=LSTU.map(w=>`<option${w===who?' selected':''}>${esc(w)}</option>`).join('');
+  const title=CAN_EDIT?'Lesson notes':(who+'’s lesson notes');
+  const head=`<div class="ph"><h2>${esc(title)}${count?`<span class="chip num">${count}</span>`:''}</h2>${CAN_EDIT?`<select class="ln-who" id="lnWho" aria-label="Student">${opts}</select>`:''}</div>`;
+  const ed=CAN_EDIT?`<div class="ln-ed"><label for="lnText">Edit ${esc(who)}’s ${md(cur.n.d)} note (only you see this box)</label><textarea id="lnText" data-k="${k}" placeholder="What to work on before the next lesson">${esc(k in LN.drafts?LN.drafts[k]:(t||''))}</textarea><div class="ln-actions"><button class="btn sm primary" id="lnSave">Save</button><span class="strip-note" id="lnMsg">${Object.keys(LN.drafts).length?'Unsaved changes':''}</span></div></div>`:'';
+  nc.innerHTML=head+`<div class="lnt" role="group" aria-label="Lesson dates">${chips}</div><div class="ln-split${CAN_EDIT?' own':''}">${read}${ed}</div>`;
+  nc.querySelectorAll('.lnt button').forEach(b=>b.onclick=()=>{LN.date=b.dataset.k;renderNotes()});
+  const on=nc.querySelector('.lnt [aria-pressed="true"]');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'});
+  if(CAN_EDIT){
+    $('lnWho').onchange=e=>{LN.pick=e.target.value;renderNotes()};
+    $('lnText').oninput=e=>{LN.drafts[e.target.dataset.k]=e.target.value;$('lnMsg').textContent='Unsaved changes'};
+    $('lnSave').onclick=saveNotes;
+  }
+}
+
 // ---- Lesson notes editing (artifact owner only) ----
 let CAN_EDIT=false,ART=null;
 (async()=>{try{
@@ -854,7 +894,8 @@ async function saveNotes(){
   const btn=$('lnSave'),msg=$('lnMsg'),src=document.getElementById('cp-src');
   if(!ART||!src){msg.textContent='Saving isn’t available in this view.';return}
   const next={...NOTES};
-  document.querySelectorAll('#notesCard textarea[data-k]').forEach(t=>{const v=t.value.trim();if(v)next[t.dataset.k]=v;else delete next[t.dataset.k]});
+  Object.entries(LN.drafts).forEach(([k,v])=>{v=v.trim();if(v)next[k]=v;else delete next[k]});
+  if(!Object.keys(LN.drafts).length){msg.textContent='Nothing changed.';return}
   let base;try{base=JSON.parse(src.textContent)}catch(e){msg.textContent='Couldn’t read the page to save it.';return}
   const re=/const NOTES=\{.*?\};\n/s;
   if(!re.test(base)){msg.textContent='Couldn’t find the notes in the page.';return}
