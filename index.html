@@ -701,7 +701,7 @@ console.assert(SOLO.length===SOLO_T.length,'every lesson has a slot');
 const mineIn=(n,name)=>!name?n.slots.filter(s=>s.all).slice(0,1).concat(n.k==='L'?[{what:'Six 30-minute lessons',t:'5:20–8:45'}]:[]):n.slots.filter(s=>s.who===name||(s.all&&ENSEMBLE.includes(name)));
 
 // Lesson notes, shown to everyone. Key: "YYYY-MM-DD|First name". Plain text only.
-const NOTES={};
+const NOTES={"2026-12-03|Samantha":"- Learn page 1 & 2 at steady tempo.\n- Research what each tempo marking means and be able to explain them for next lesson.\n- Overall Good Lesson."};
 const noteKey=(d,who)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}|${who}`;
 const PIECES={
  'Jaspar':[['Stroll','Kyle H. Peters','Marimba, 4 mallets','WSMA 5311 · suggested Class B','permission',1,'https://drive.google.com/drive/folders/1modHsexSyG5EYtHYTCLHsUofkVoBVN0y?usp=drive_link']],
@@ -849,33 +849,35 @@ function renderInstall(){
 }
 
 // ---- Lesson notes: a row of lesson dates, the chosen night's note, and (owner only) an edit box ----
-const LN={who:'',date:'',drafts:{},pick:'',sel:null};
+const LN={who:'',date:'',drafts:{}};
 const LSTU=[...new Set(nights.flatMap(n=>n.slots.filter(s=>s.what==='Lesson').map(s=>s.who)))].sort((a,b)=>a.localeCompare(b));
 const lessonsOf=w=>nights.filter(n=>n.slots.some(s=>s.who===w&&s.what==='Lesson')).map(n=>({n,t:n.slots.find(s=>s.who===w).t}));
 function renderNotes(){
   const nc=$('notesCard'),name=sel.value;
-  let who=name;
-  if(CAN_EDIT){if(name!==LN.sel&&LSTU.includes(name))LN.pick=name;who=LSTU.includes(LN.pick)?LN.pick:LSTU[0]}
-  LN.sel=name;
+  const who=name;
   if(who!==LN.who){LN.who=who;LN.date=''}
-  if(!who){nc.innerHTML=`<div class="ph"><h2>Lesson notes</h2></div><p class="strip-note">Choose your name to see the notes from your lessons.</p>`;return}
+  const lessonsN=w=>lessonsOf(w).filter(x=>NOTES[noteKey(x.n.d,w)]).length;
+  const pickRow=()=>`<div class="lnt" role="group" aria-label="Students with lessons">${LSTU.map(w=>`<button type="button" data-w="${esc(w)}" class="${lessonsN(w)?'has':''}">${esc(w)}</button>`).join('')}</div>`;
+  const wirePick=()=>nc.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{sel.value=b.dataset.w;sel.dispatchEvent(new Event('change'))});
+  if(!who){
+    if(CAN_EDIT){nc.innerHTML=`<div class="ph"><h2>Lesson notes</h2><span class="pill neu">You can edit</span></div><p class="strip-note">Choose a student in “Viewing as” at the top, or tap a name here. A red dot means they have notes.</p>`+pickRow();wirePick();}
+    else nc.innerHTML=`<div class="ph"><h2>Lesson notes</h2></div><p class="strip-note">Choose your name to see the notes from your lessons.</p>`;
+    return}
   const les=lessonsOf(who);
-  if(!les.length){nc.innerHTML=`<div class="ph"><h2>Lesson notes</h2></div><p class="strip-note">You don’t have solo lessons this season, so there are no lesson notes.</p>`;return}
+  if(!les.length){nc.innerHTML=`<div class="ph"><h2>Lesson notes</h2></div><p class="strip-note">${CAN_EDIT?esc(who)+' has no solo lessons this season, so there are no lesson notes. Pick a lesson student in “Viewing as”.':'You don’t have solo lessons this season, so there are no lesson notes.'}</p>`;return}
   const key=n=>noteKey(n.d,who),has=n=>!!NOTES[key(n)];
   if(!les.some(x=>key(x.n)===LN.date)){
     const pick=[...les].reverse().find(x=>has(x.n))||[...les].reverse().find(x=>x.n.d<=today)||les[0];LN.date=key(pick.n)}
   const cur=les.find(x=>key(x.n)===LN.date),k=LN.date,t=NOTES[k],past=cur.n.d<=today,count=les.filter(x=>has(x.n)).length;
   const chips=les.map(({n})=>`<button type="button" data-k="${key(n)}" aria-pressed="${key(n)===k}" class="num${has(n)?' has':''}${!has(n)&&n.d>today?' soon':''}">${md(n.d)}</button>`).join('');
   const read=`<div><p class="ln-when">${fmt(cur.n.d,{weekday:'short',month:'short',day:'numeric'})}<span class="num">${esc(cur.t)}</span></p><p class="ln-note${t?'':' none'}">${t?esc(t):(past?'No notes for this lesson.':'Notes appear here after this lesson.')}</p></div>`;
-  const opts=LSTU.map(w=>`<option${w===who?' selected':''}>${esc(w)}</option>`).join('');
-  const title=CAN_EDIT?'Lesson notes':(who+'’s lesson notes');
-  const head=`<div class="ph"><h2>${esc(title)}${count?`<span class="chip num">${count}</span>`:''}</h2>${CAN_EDIT?`<select class="ln-who" id="lnWho" aria-label="Student">${opts}</select>`:''}</div>`;
+  const title=who+'’s lesson notes';
+  const head=`<div class="ph"><h2>${esc(title)}${count?`<span class="chip num">${count}</span>`:''}</h2>${CAN_EDIT?'<span class="pill neu">You can edit</span>':''}</div>`;
   const ed=CAN_EDIT?`<div class="ln-ed"><label for="lnText">Edit ${esc(who)}’s ${md(cur.n.d)} note (only you see this box)</label><textarea id="lnText" data-k="${k}" placeholder="What to work on before the next lesson">${esc(k in LN.drafts?LN.drafts[k]:(t||''))}</textarea><div class="ln-actions"><button class="btn sm primary" id="lnSave">Save</button><span class="strip-note" id="lnMsg">${Object.keys(LN.drafts).length?'Unsaved changes':''}</span></div></div>`:'';
   nc.innerHTML=head+`<div class="lnt" role="group" aria-label="Lesson dates">${chips}</div><div class="ln-split${CAN_EDIT?' own':''}">${read}${ed}</div>`;
   nc.querySelectorAll('.lnt button').forEach(b=>b.onclick=()=>{LN.date=b.dataset.k;renderNotes()});
   const on=nc.querySelector('.lnt [aria-pressed="true"]');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'});
   if(CAN_EDIT){
-    $('lnWho').onchange=e=>{LN.pick=e.target.value;renderNotes()};
     $('lnText').oninput=e=>{LN.drafts[e.target.dataset.k]=e.target.value;$('lnMsg').textContent='Unsaved changes'};
     $('lnSave').onclick=saveNotes;
   }
