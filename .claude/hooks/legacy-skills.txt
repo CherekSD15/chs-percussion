@@ -1,0 +1,21 @@
+# Skills that were in .claude/skills before the skill-folder backstop required a
+# review record (SOURCE.md with Installed-into). Read from HEAD by
+# .claude/hooks/skill-folder-backstop.py. This list only shrinks: never add a name.
+# Remove a name once that skill is reviewed and reinstalled, or deleted.
+brainstorming
+dispatching-parallel-agents
+executing-plans
+finishing-a-development-branch
+ponytail
+ponytail-review
+receiving-code-review
+requesting-code-review
+subagent-driven-development
+systematic-debugging
+test-driven-development
+using-git-worktrees
+using-superpowers
+verification-before-completion
+webapp-testing
+writing-plans
+writing-skills
