@@ -4,6 +4,7 @@ guard, root = sys.argv[1], sys.argv[2]
 existing = sorted(d for d in os.listdir(os.path.join(root, ".claude/skills"))
                   if os.path.isdir(os.path.join(root, ".claude/skills", d)))[0]
 S = ".claude/skills"
+RR = os.path.exists(os.path.join(root, S, "REPO-RULES.md"))   # absent: creating it is a new entry
 cases = [
     # (expect_deny, tool, input)
     (True,  "Write", {"file_path": f"{root}/{S}/brand-new/SKILL.md"}),
@@ -24,8 +25,8 @@ cases = [
     (False, "Bash",  {"command": f"ls {S} && echo done > /tmp/x.log"}),
     (False, "Bash",  {"command": f"grep -rn foo {S} > /tmp/hits.txt"}),
     # from the 2026-12-08 security review
-    (False, "Edit",  {"file_path": f"{root}/{S}/REPO-RULES.md"}),
-    (False, "Bash",  {"command": f"echo '- rule' >> {S}/REPO-RULES.md"}),
+    (not RR, "Edit", {"file_path": f"{root}/{S}/REPO-RULES.md"}),
+    (not RR, "Bash", {"command": f"echo '- rule' >> {S}/REPO-RULES.md"}),
     (False, "Bash",  {"command": f"grep -rn curl {S}/"}),
     (False, "Bash",  {"command": f"grep -rln 'curl\\|wget' {S}"}),
     (False, "Bash",  {"command": f"find {S} -name '*.sh' -exec grep -l curl {{}} +"}),
