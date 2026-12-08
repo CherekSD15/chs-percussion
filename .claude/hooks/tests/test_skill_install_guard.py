@@ -43,6 +43,26 @@ cases = [
     (True,  "Bash",  {"command": f"git checkout other -- {S}/newskill"}),
     (True,  "Bash",  {"command": f"git restore --source other {S}/"}),
     (True,  "Bash",  {"command": f"touch {S}/newskill"}),
+    # from the re-check
+    (True,  "Bash",  {"command": f"find staging/skills/x -type f -exec cp {{}} {S}/x/ \\;"}),
+    (True,  "Bash",  {"command": f"ls staging/skills | xargs -I{{}} cp -r staging/skills/{{}} {S}/"}),
+    (True,  "Bash",  {"command": f"sh -c 'cp -r staging/skills/x {S}/x'"}),
+    (True,  "Bash",  {"command": f"bash -c \"mkdir {S}/x\""}),
+    (True,  "Bash",  {"command": f"cp -t {S}/ -r staging/skills/x"}),
+    (True,  "Bash",  {"command": f"export D={S}; cp -r staging/skills/x $D/x"}),
+    (True,  "Bash",  {"command": f"pushd {S} && mkdir x"}),
+    (True,  "Bash",  {"command": f"(cd {S} && mkdir x)"}),
+    (False, "Bash",  {"command": f"cat > /tmp/notes.md <<'EOF'\ninstall the skill into {S}/foo\ncp -r staging/skills/foo {S}/foo\nEOF"}),
+    (False, "Bash",  {"command": f"git commit -F - <<'EOF'\nGuard: cp -r staging/skills/foo {S}/foo is blocked\nEOF"}),
+    (False, "Bash",  {"command": f"tar -czf /tmp/s.tgz {S}"}),
+    (True,  "Bash",  {"command": f"tar -xzf /tmp/s.tgz -C {S}"}),
+    (False, "Bash",  {"command": f"cd {S} && cp {existing}/SKILL.md {existing}/SKILL.md.bak"}),
+    (False, "Bash",  {"command": f"SRC={S}/{existing}; cp $SRC/SKILL.md /tmp/"}),
+    (False, "Bash",  {"command": f"git restore --staged {S}/"}),
+    (False, "Bash",  {"command": f"python3 -c \"import os; print(os.listdir('{S}/foo'))\""}),
+    (False, "Bash",  {"command": f"echo 'a > {S}/x'"}),
+    (True,  "Bash",  {"command": f"cd {root}/{S} && cp -r ../../staging/skills/x ."}),
+    (False, "Bash",  {"command": f"cd {root}/{S} && cp -r /tmp/{existing} ."}),
 ]
 bad = 0
 for exp, tool, ti in cases:
