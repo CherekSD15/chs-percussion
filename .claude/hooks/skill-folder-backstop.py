@@ -8,11 +8,12 @@ A folder is accounted for when its SOURCE.md says 'Review: complete' and
 'Installed-into: <this repo>' (what scripts/install-skill.sh writes, so a skill
 copied over from another repo with its record does not pass), or when its name is
 on the legacy list, .claude/hooks/legacy-skills.txt, as committed in HEAD and the
-folder is still the committed one. The legacy list holds the skills that were
+folder is still the committed real folder. The name must also be on the
+original list, pinned below by blob id, so names can only drop off. The list holds the skills that were
 already there when this check started and has no review record; it only ever
 shrinks. Being committed is not enough on its own, so a skill that arrives through
 git pull, merge or checkout is reported too. Also reported: a legacy entry whose
-type changed (a folder now a symlink, a symlink now pointing elsewhere), any
+type changed (now a symlink or submodule, even a committed one), any
 symlinked folder that is not on the list, and folders kept out of git on purpose
 (personal skills belong in ~/.claude/skills).
 
@@ -30,6 +31,24 @@ import json, os, re, subprocess, sys
 MAX_LISTED = 20
 MAX_READ = 65536
 LEGACY = ".claude/hooks/legacy-skills.txt"
+# Git blob ids of each repo's original legacy list (Gilson-Marketing, golf-coaching-app,
+# chs-percussion). A name counts only if it is on the committed list AND on the
+# original one, so the list can shrink but a name added later counts for nothing.
+# Adding a name takes a change here. Blob ids depend only on content, so they
+# survive squash and rebase. If none is found (e.g. a shallow clone), the committed
+# list is used as it is.
+PINNED = ("73c332439e5a11a0af0567de6dd2c01cb0a7f669",
+          "d7db9cd575c77fd4ca41f058b7da3f8aa86e6ab5",
+          "7dd47b71c2374aa06b776a45d068ba728948e834")
+
+
+def list_names(data):
+    names = set()
+    for line in os.fsdecode(data).splitlines():
+        line = line.strip().lstrip("\ufeff").strip().rstrip("/")
+        if line and not line.startswith("#"):
+            names.add(line)
+    return names
 # an inherited GIT_DIR or GIT_WORK_TREE would point git at another repo
 GIT_ENV = {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")}
 
@@ -66,11 +85,15 @@ def unreviewed(root):
             committed[os.fsdecode(path).rsplit("/", 1)[-1]] = (mode, oid)
     # the legacy list as committed: an uncommitted edit to it counts for nothing
     lst = git(root, "cat-file", "blob", "HEAD:" + LEGACY)
-    legacy = set()
-    if lst.returncode == 0:
-        for line in os.fsdecode(lst.stdout).splitlines():
-            if line.strip() and not line.lstrip().startswith("#"):
-                legacy.add(line.strip())
+    legacy = list_names(lst.stdout) if lst.returncode == 0 else set()
+    original, pinned_found = set(), False
+    for oid in PINNED:
+        b = git(root, "cat-file", "blob", oid)
+        if b.returncode == 0:
+            pinned_found = True
+            original |= list_names(b.stdout)
+    if pinned_found:
+        legacy &= original
     name_ = repo_name(root)
     marker = re.compile(r"^Installed-into:[ \t]*" + re.escape(name_) + r"([ \t]+\([^)\n]*\))?[ \t]*$", re.M) if name_ else None
     found = []
@@ -80,14 +103,10 @@ def unreviewed(root):
             continue                    # files, and links to files or to nothing
         link = os.path.islink(path)
         if name in legacy:
-            mode, oid = committed.get(name, (b"", b""))
-            if mode in (b"040000", b"160000") and not link:
-                continue                # still the committed folder or submodule
-            if mode == b"120000" and link:
-                blob = git(root, "cat-file", "blob", oid.decode())
-                if blob.returncode == 0 and os.fsencode(os.readlink(path)) == blob.stdout:
-                    continue            # still the committed link, same target
-            found.append(name)          # not in HEAD, or its type or target changed
+            mode, _ = committed.get(name, (b"", b""))
+            if mode == b"040000" and not link:
+                continue                # still a committed, real folder
+            found.append(name)          # not in HEAD, or now a symlink or submodule
             continue
         if link or marker is None:
             found.append(name)          # a link's target can change after any review
@@ -116,7 +135,7 @@ def main():
         return
     if "--list" in sys.argv[1:]:
         for n in unreviewed(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()):
-            print(n)
+            print(n if safe(n) == n else "# unsafe name: " + safe(n))
         return
     session_start = "--session-start" in sys.argv[1:]
     try:
