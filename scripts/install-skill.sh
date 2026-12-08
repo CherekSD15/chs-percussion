@@ -28,4 +28,10 @@ grep -qE '^Source:[[:space:]]*\S' "$rev" || { echo "install-skill: $rev has no '
 mkdir -p .claude/skills
 cp -R "$src" "$dst"
 cp "$rev" "$dst/SOURCE.md"
+# Mark which repo it was installed into: the skill-folder backstop accepts an
+# uncommitted skill only with this line, so a copy from another repo is reported.
+# The name comes from the hook itself so the two always agree.
+repo=$(python3 .claude/hooks/skill-folder-backstop.py --repo-name 2>/dev/null </dev/null || true)
+[ -n "$repo" ] || repo=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")
+printf '\nInstalled-into: %s (%s)\n' "$repo" "$(date +%F)" >> "$dst/SOURCE.md"
 echo "install-skill: installed $name to $dst (review record copied to $dst/SOURCE.md)."
