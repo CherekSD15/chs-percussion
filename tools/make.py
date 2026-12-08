@@ -111,6 +111,7 @@ table(ws,4,['Student','Type','Piece','Composer','Plays on','WSMA event','Status'
 
 # ---- Starry Night Parts
 ws=wb.create_sheet('Starry Night Parts');head(ws,'Starry Night Parts','John Willmarth, for percussion ensemble. 10 required parts, 1 optional.')
+ws['A3']='WSMA approved: Event 5918, Misc. Percussion Ensemble · Class A · 10 performers · District at Poynette, Sat Feb 27, 2027. Attach the printed approval to the judge’s score.';ws['A3'].font=Font(bold=True,color='2E7D32')
 rows=[[p[0],D['ASSIGN'].get(p[0],'Open'),'Required' if p[2] else 'Optional',p[1],'Open part' if D['PARTLINK'].get(p[0]) else ''] for p in D['PARTS']]
 table(ws,4,['Part','Player','Required','Instruments and notes','Music'],rows,[24,14,11,60,13],links=lambda row:[(5,(row[4],D['PARTLINK'].get(row[0])))])
 
