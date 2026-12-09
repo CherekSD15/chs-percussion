@@ -16,6 +16,5 @@ test-driven-development
 using-git-worktrees
 using-superpowers
 verification-before-completion
-webapp-testing
 writing-plans
 writing-skills
