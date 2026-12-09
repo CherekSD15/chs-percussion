@@ -2,7 +2,7 @@
 
 Claude Code skills for working on the Columbus Percussion app. They load only in sessions on this repo.
 
-`webapp-testing` (Anthropic): open the app in a real browser with Playwright to check pages, the service worker and the install flow before merging to `main` (which goes live on GitHub Pages). On 2026-12-09 it was taken out for re-adapting: the copy here had been set up for another repo (npm, Supabase). It comes back through `staging/` once reviewed.
+`webapp-testing` (Anthropic): open the app in a real browser with Playwright to check pages, the service worker and the install flow before merging to `main` (which goes live on GitHub Pages). Re-adapted for this static site and reinstalled on 2026-12-09 after a security review (see its `SOURCE.md`); the earlier copy had been set up for another repo.
 
 ## Coding workflow skills (added 2026-12-07)
 
