@@ -702,7 +702,7 @@ console.assert(SOLO.length===SOLO_T.length,'every lesson has a slot');
 const mineIn=(n,name)=>!name?n.slots.filter(s=>s.all).slice(0,1).concat(n.k==='L'?[{what:'Six 30-minute lessons',t:'5:20–8:45'}]:[]):n.slots.filter(s=>s.who===name||(s.all&&ENSEMBLE.includes(name)));
 
 // Lesson notes, shown to everyone. Key: "YYYY-MM-DD|First name". Plain text only.
-const NOTES={"2026-12-03|Samantha":"- Learn page 1 & 2 at steady tempo.\n- Research what each tempo marking means and be able to explain them for next lesson.\n- Overall Good Lesson."};
+const NOTES={};
 const noteKey=(d,who)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}|${who}`;
 const PIECES={
  'Jaspar':[['Stroll','Kyle H. Peters','Marimba, 4 mallets','WSMA 5311 · suggested Class B','permission',1,'https://drive.google.com/drive/folders/1modHsexSyG5EYtHYTCLHsUofkVoBVN0y?usp=drive_link']],

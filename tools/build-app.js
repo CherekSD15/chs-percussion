@@ -28,6 +28,9 @@ if ('serviceWorker' in navigator) {
 `;
 let body = fs.readFileSync(PAGE, 'utf8').replace('<meta name="claude:viewport-fit-sides" content="cover">\n', '');
 body = body.replace(/<script type="application\/json" id="cp-src">[\s\S]*?<\/script>\n?/, '');
+// Lesson notes about named students stay on the season page only: the app is public.
+if (!/const NOTES=\{[\s\S]*?\};\n/.test(body)) throw new Error('build-app: lesson notes (const NOTES=...) not found; stopping so none reach the public app');
+body = body.replace(/const NOTES=\{[\s\S]*?\};\n/, 'const NOTES={};\n');
 const i = body.indexOf('<style>'), j = body.indexOf('</style>', i) + '</style>'.length;
 fs.writeFileSync(path.join(APP, 'index.html'), HEAD + body.slice(0, j) + '\n</head>\n<body>\n' + body.slice(j) + TAIL);
 const VTZ = `BEGIN:VTIMEZONE
