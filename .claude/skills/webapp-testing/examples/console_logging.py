@@ -1,10 +1,10 @@
 from playwright.sync_api import sync_playwright
-import os
-os.makedirs('outputs', exist_ok=True)  # git-ignored
+import os, tempfile
+out = tempfile.mkdtemp(prefix='webapp-testing-')  # outside the repo: screenshots can show student data
 
 # Example: Capturing console logs during browser automation
 
-url = 'http://localhost:5173'  # Replace with your URL
+url = 'http://127.0.0.1:8000'  # python3 -m http.server 8000 --bind 127.0.0.1
 
 console_logs = []
 
@@ -23,15 +23,13 @@ with sync_playwright() as p:
     page.goto(url)
     page.wait_for_load_state('networkidle')
 
-    # Interact with the page (triggers console logs)
-    page.click('text=Dashboard')
     page.wait_for_timeout(1000)
 
     browser.close()
 
 # Save console logs to file
-with open('outputs/console.log', 'w') as f:
+with open(os.path.join(out, 'console.log'), 'w') as f:
     f.write('\n'.join(console_logs))
 
 print(f"\nCaptured {len(console_logs)} console messages")
-print(f"Logs saved to: outputs/console.log")
+print(f"Logs saved to: {os.path.join(out, 'console.log')}")

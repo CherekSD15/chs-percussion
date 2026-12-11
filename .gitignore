@@ -2,3 +2,11 @@
 # Claude Code coding skills: brainstorm companion files and git worktrees
 .superpowers/
 .worktrees/
+
+# Skills waiting for review (not scanned by Claude Code); install with scripts/install-skill.sh
+staging/
+
+# Playwright and npm output: never commit (screenshots can show student data)
+outputs/
+test-results/
+node_modules/

@@ -2,7 +2,7 @@
 
 Claude Code skills for working on the Columbus Percussion app. They load only in sessions on this repo.
 
-`webapp-testing` (Anthropic, from Stephan's Gilson-Marketing repo, unchanged): open the app in a real browser with Playwright to check pages, the service worker and the install flow before pushing to `main` (which goes live on GitHub Pages).
+`webapp-testing` (Anthropic): open the app in a real browser with Playwright to check pages, the service worker and the install flow before merging to `main` (which goes live on GitHub Pages). Re-adapted for this static site and reinstalled on 2026-12-09 after a security review (see its `SOURCE.md`); the earlier copy had been set up for another repo.
 
 ## Coding workflow skills (added 2026-12-07)
 
@@ -12,7 +12,7 @@ Claude Code skills for working on the Columbus Percussion app. They load only in
 | `test-driven-development`, `systematic-debugging`, `verification-before-completion` | Write the failing test first; debug by evidence; prove it works before saying done | superpowers |
 | `requesting-code-review`, `receiving-code-review` | Ask for and act on an independent review | superpowers |
 | `subagent-driven-development`, `dispatching-parallel-agents` | Split a plan into tasks run by fresh subagents, with review between tasks | superpowers |
-| `using-git-worktrees`, `finishing-a-development-branch` | Isolated branch work; wrap up with tests, then merge or PR | superpowers |
+| `using-git-worktrees`, `finishing-a-development-branch` | Isolated branch work; wrap up with tests, then open a PR (never a local merge into `main`) | superpowers |
 | `using-superpowers`, `writing-skills` | How to find and use these skills; how to write new ones | superpowers |
 | `ponytail`, `ponytail-review` | Smallest change that fully solves the task; a lean-code review. **Manual only:** type `/ponytail` (`lite`, `full`, `ultra`) or `/ponytail-review` | ponytail |
 
@@ -32,6 +32,6 @@ Claude Code skills for working on the Columbus Percussion app. They load only in
 **How they fit together:**
 - Superpowers is the default way to build: design → plan → test-first → review → finish.
 - Ponytail is a tool to reach for when a change is getting too big.
-- This repo's own rules (CLAUDE.md, the spec) still come first.
+- This repo's own rules (`REPO-RULES.md`) come first: they override every skill.
 
 **Before you push:** `main` is live. Do skill and code changes on a branch and merge by PR.
