@@ -514,6 +514,17 @@ details.q summary{font-weight:600}
 .ln-who{width:auto!important;min-width:150px;height:34px!important;font-size:14px}
 .ph .ln-who{margin-left:auto}
 @media (max-width:760px){.ln-split.own{grid-template-columns:minmax(0,1fr)}}
+.nb-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:8px 0 20px}
+.nb-head select{width:auto;min-width:230px}
+.nb-list{display:flex;flex-direction:column;gap:12px}
+.nb-row{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;padding:16px 18px;background:#fff;border:1px solid #e2e2e2;border-radius:14px}
+.nb-row b{display:block;font:700 19px/1.2 'Zilla Slab',Georgia,serif}
+.nb-row span{display:block;font-size:13px;color:#5f5f5f}
+.nb-row .has{color:#2e7d32;font-weight:600;margin-top:6px}
+.nb-row textarea{width:100%;box-sizing:border-box;min-height:92px;font:15px/1.45 'Open Sans',Arial,sans-serif;padding:10px 12px;border:1px solid #cfcfcf;border-radius:10px;resize:vertical;color:#1c1c1c;background:#fff}
+.nb-row textarea:focus{outline:2px solid #db0000;outline-offset:1px;border-color:#db0000}
+.nb-bar{position:sticky;bottom:0;display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:16px;padding:14px 0 calc(14px + env(safe-area-inset-bottom,0px));background:var(--ground)}
+@media (max-width:640px){.nb-row{grid-template-columns:1fr;gap:10px}.nb-head select{width:100%}}
 </style>
 </head>
 <body>
@@ -537,6 +548,7 @@ details.q summary{font-weight:600}
       <a href="#solos" data-v="solos"><svg viewBox="0 0 16 16"><path d="M6 12.5V3.5l7-1.5v9"/><circle cx="4.5" cy="12.5" r="1.8"/><circle cx="11.5" cy="11" r="1.8"/></svg>Solos</a>
       <a href="#starry" data-v="starry"><svg viewBox="0 0 16 16"><path d="M8 2.5l1.6 3.4 3.7.4-2.8 2.5.8 3.7L8 10.6l-3.3 1.9.8-3.7-2.8-2.5 3.7-.4z"/></svg>Starry Night</a>
       <a href="#practice" data-v="practice"><svg viewBox="0 0 16 16"><path d="M5 13.5h6l-1.5-11h-3z"/><path d="M8 11 11.5 4"/></svg>Practice</a>
+      <a href="#notes" data-v="notes" id="navNotes" hidden><svg viewBox="0 0 16 16"><path d="M3.5 2.5h9v11h-9z"/><path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h3"/></svg>Lesson notes</a>
     </nav>
     <div class="foot">
       <label for="who">Viewing as</label>
@@ -663,6 +675,13 @@ details.q summary{font-weight:600}
       </div>
     </section>
 
+    <!-- LESSON NOTES (owner only) -->
+    <section class="view" id="v-notes" aria-labelledby="nbH">
+      <div class="nb-head"><div class="title small" style="margin:0"><div><h1 id="nbH">Lesson notes</h1><p class="sub">Only you see this tab. Type notes for everyone who had a lesson, then press Save all once.</p></div></div>
+        <div><label class="strip-note" for="nbNight" style="display:block;margin-bottom:4px">Lesson night</label><select id="nbNight"></select></div></div>
+      <div class="nb-list" id="nbList"></div>
+      <div class="nb-bar"><button class="btn primary" id="nbSave">Save all</button><span class="strip-note" id="nbMsg"></span></div>
+    </section>
 
     </div>
   </main>
@@ -879,22 +898,41 @@ function renderNotes(){
   nc.querySelectorAll('.lnt button').forEach(b=>b.onclick=()=>{LN.date=b.dataset.k;renderNotes()});
   const on=nc.querySelector('.lnt [aria-pressed="true"]');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'});
   if(CAN_EDIT){
-    $('lnText').oninput=e=>{LN.drafts[e.target.dataset.k]=e.target.value;$('lnMsg').textContent='Unsaved changes'};
-    $('lnSave').onclick=saveNotes;
+    $('lnText').oninput=e=>{LN.drafts[e.target.dataset.k]=e.target.value;keepDrafts();$('lnMsg').textContent='Unsaved changes'};
+    $('lnSave').onclick=()=>saveNotes('lnSave','lnMsg');
   }
 }
+
+// ---- Lesson notes tab: every student from one lesson night on one screen (owner only) ----
+try{Object.assign(LN.drafts,JSON.parse(localStorage.getItem('ln-drafts')||'{}'))}catch(e){}
+const keepDrafts=()=>{try{localStorage.setItem('ln-drafts',JSON.stringify(LN.drafts))}catch(e){}};
+const LNIGHTS=nights.filter(n=>n.slots.some(s=>s.what==='Lesson')).sort((a,b)=>a.d-b.d);
+let NB=null;
+function renderNotesTab(){
+  if(!CAN_EDIT)return;
+  const ns=$('nbNight');
+  if(NB===null){const p=[...LNIGHTS].reverse().find(n=>n.d<=today)||LNIGHTS[0];NB=LNIGHTS.indexOf(p)}
+  ns.innerHTML=LNIGHTS.map((n,i)=>{const c=n.slots.filter(s=>s.what==='Lesson'&&NOTES[noteKey(n.d,s.who)]).length,t=n.slots.filter(s=>s.what==='Lesson').length;return `<option value="${i}"${i===NB?' selected':''}>${fmt(n.d,{weekday:'short',month:'short',day:'numeric'})} · ${n.k==='E'?'ensemble night':'lesson night'} · ${c}/${t} done</option>`}).join('');
+  const n=LNIGHTS[NB];
+  $('nbList').innerHTML=n.slots.filter(s=>s.what==='Lesson').map(s=>{const k=noteKey(n.d,s.who),t=NOTES[k]||'',p=(PIECES[s.who]||[])[0];
+    return `<div class="nb-row"><div><b>${esc(s.who)}</b><span class="num">${esc(s.t)}</span>${p?`<span>${esc(p[0])}</span>`:''}${t?'<span class="has">Has a saved note</span>':''}</div><textarea data-k="${k}" aria-label="${esc(s.who)}’s note" placeholder="- What went well\n- What to practise before the next lesson">${esc(k in LN.drafts?LN.drafts[k]:t)}</textarea></div>`}).join('');
+  $('nbList').querySelectorAll('textarea').forEach(ta=>ta.oninput=()=>{LN.drafts[ta.dataset.k]=ta.value;keepDrafts();$('nbMsg').textContent='Unsaved changes'});
+  $('nbMsg').textContent=Object.keys(LN.drafts).length?'Unsaved changes':'';
+}
+$('nbNight').addEventListener('change',e=>{NB=+e.target.value;renderNotesTab()});
+$('nbSave').addEventListener('click',()=>saveNotes('nbSave','nbMsg'));
 
 // ---- Lesson notes editing (artifact owner only) ----
 let CAN_EDIT=false,ART=null;
 (async()=>{try{
   if(!window.claude||!claude.use)return;
   const [u,a]=await Promise.all([claude.use('user'),claude.use('artifact')]);
-  if(u&&a&&await u.isOwner()){CAN_EDIT=true;ART=a;renderHome()}
+  if(u&&a&&await u.isOwner()){CAN_EDIT=true;ART=a;$('navNotes').hidden=false;renderHome();renderNotesTab();show()}
 }catch(e){}})();
 const RESET_CSS=':root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}';
 const SRC_OPEN='<scr'+'ipt type="application/json" id="cp-'+'src">',SRC_CLOSE='<\/scr'+'ipt>';
-async function saveNotes(){
-  const btn=$('lnSave'),msg=$('lnMsg'),src=document.getElementById('cp-src');
+async function saveNotes(bid,mid){
+  const btn=$(bid||'lnSave'),msg=$(mid||'lnMsg'),src=document.getElementById('cp-src');
   if(!ART||!src){msg.textContent='Saving isn’t available in this view.';return}
   const next={...NOTES};
   Object.entries(LN.drafts).forEach(([k,v])=>{v=v.trim();if(v)next[k]=v;else delete next[k]});
@@ -906,9 +944,9 @@ async function saveNotes(){
   const block=SRC_OPEN+JSON.stringify(base).replace(/</g,'\\u003c')+SRC_CLOSE.replace('\\','')+'\n';
   const html='<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>'+RESET_CSS+'<\/style><\/head><body>\n'+base+block+'\n<\/body><\/html>';
   btn.disabled=true;msg.textContent='Saving…';
-  try{await ART.publish(html);msg.textContent='Saved. Reloading…'}
+  try{await ART.publish(html);try{localStorage.removeItem('ln-drafts')}catch(e){}msg.textContent='Saved. Reloading…'}
   catch(e){btn.disabled=false;const c=e&&e.code;
-    if(c==='conflict')msg.textContent='The page changed since you opened it. It’s reloading; type your notes again.';
+    if(c==='conflict')msg.textContent='The page changed since you opened it. It’s reloading; your typing is kept on this device.';
     else if(['not_writer','not_granted','not_declared','capability_disabled','capability_removed','consent_required'].includes(c))msg.textContent='This view can’t save notes.';
     else if(c==='rate_limited')msg.textContent='Saving too often. Wait a minute and try again.';
     else msg.textContent='Couldn’t save. Try again in a moment.'}
@@ -1033,8 +1071,8 @@ $('meter').addEventListener('click',e=>{meter=meter===4?3:meter===3?2:4;e.target
 let taps=[];$('tap').addEventListener('click',()=>{const n=performance.now();taps=taps.filter(t=>n-t<2500);taps.push(n);if(taps.length>1)setBpm(60000/((taps[taps.length-1]-taps[0])/(taps.length-1)))});
 
 // ---- Screens, menu, picker ----
-const VIEWS=['home','schedule','solos','starry','practice'],LABEL={home:'Home',schedule:'Schedule',solos:'Solos',starry:'Starry Night',practice:'Practice'};
-function show(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home';
+const VIEWS=['home','schedule','solos','starry','practice','notes'],LABEL={home:'Home',schedule:'Schedule',solos:'Solos',starry:'Starry Night',practice:'Practice',notes:'Lesson notes'};
+function show(){let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home';if(v==='notes'&&!CAN_EDIT)v='home';if(v==='notes')renderNotesTab();
   VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));
   document.querySelectorAll('.nav a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   $('topTitle').textContent=LABEL[v];closeMenu();scrollTo(0,0);if(v==='home'){drawStrip();renderLog()}}
