@@ -628,7 +628,7 @@ details.q summary{font-weight:600}
             <div class="ph"><h2>Practice this week</h2><a href="#practice">Log</a></div>
             <div class="statline"><div><b class="num" id="k4v">0</b>minutes</div><div><b class="num" id="streak">0</b>day streak</div><div><b class="num" id="total">0</b>this season</div></div>
             <span hidden id="k4c"></span>
-            <svg id="week" role="img" aria-label="Minutes practised on each of the last seven days"></svg>
+            <svg id="week" role="img" aria-label="Minutes practiced on each of the last seven days"></svg>
           </div>
       </div>
     </section>
@@ -915,7 +915,7 @@ function renderNotesTab(){
   ns.innerHTML=LNIGHTS.map((n,i)=>{const c=n.slots.filter(s=>s.what==='Lesson'&&NOTES[noteKey(n.d,s.who)]).length,t=n.slots.filter(s=>s.what==='Lesson').length;return `<option value="${i}"${i===NB?' selected':''}>${fmt(n.d,{weekday:'short',month:'short',day:'numeric'})} · ${n.k==='E'?'ensemble night':'lesson night'} · ${c}/${t} done</option>`}).join('');
   const n=LNIGHTS[NB];
   $('nbList').innerHTML=n.slots.filter(s=>s.what==='Lesson').map(s=>{const k=noteKey(n.d,s.who),t=NOTES[k]||'',p=(PIECES[s.who]||[])[0];
-    return `<div class="nb-row"><div><b>${esc(s.who)}</b><span class="num">${esc(s.t)}</span>${p?`<span>${esc(p[0])}</span>`:''}${t?'<span class="has">Has a saved note</span>':''}</div><textarea data-k="${k}" aria-label="${esc(s.who)}’s note" placeholder="- What went well\n- What to practise before the next lesson">${esc(k in LN.drafts?LN.drafts[k]:t)}</textarea></div>`}).join('');
+    return `<div class="nb-row"><div><b>${esc(s.who)}</b><span class="num">${esc(s.t)}</span>${p?`<span>${esc(p[0])}</span>`:''}${t?'<span class="has">Has a saved note</span>':''}</div><textarea data-k="${k}" aria-label="${esc(s.who)}’s note" placeholder="- What went well\n- What to practice before the next lesson">${esc(k in LN.drafts?LN.drafts[k]:t)}</textarea></div>`}).join('');
   $('nbList').querySelectorAll('textarea').forEach(ta=>ta.oninput=()=>{LN.drafts[ta.dataset.k]=ta.value;keepDrafts();$('nbMsg').textContent='Unsaved changes'});
   $('nbMsg').textContent=Object.keys(LN.drafts).length?'Unsaved changes':'';
 }
